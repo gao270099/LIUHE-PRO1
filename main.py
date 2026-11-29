@@ -1,30 +1,3 @@
-已对照 main.py 的最新修正，将全部新功能与修复逻辑完整同步至移动端 Flet 入口文件 main1.py（保持与 engine.py 原有接口 100%
-兼容，可直接用于 GitHub Actions 打包 APK）。
-
-本次对照 main.py 同步修正的核心内容：
-
-1.  新增【月历统计回测 (1~12月实际盈亏)】与穿透弹窗全面升级：
-      - 在 open_algo_backtest_dialog 中内置 📋 逐轮明细 与 📅 月历统计 双视图切换；支持弹窗内实时调整 锁定岁首5码 /
-        期望差熔断 / 胜率测算周期 / 倍投策略。
-      - 月历视图按自然月 01日 ~ 31日 汇总指定年份 1~12 月的开奖期数、执行轮次、胜/断轮次、胜率、投入、返还、实际盈亏、ROI 与年度 4
-        大 KPI 卡片，支持点击任意月份直接钻取该月逐轮明细，并支持 📋 复制月历战报。
-2.  【AI 智能交叉优选】与回测战报同步增强：
-      - AI 智能优选卡片新增 📅 月历回测 按钮，补充剩余追号预计、置信度等级（极高/高/中等置信度）以及无标签历史订单回退匹配逻辑。
-      - Walk-Forward 回测战报新增 📋 复制战报 按钮，补充平衡门槛优势（正期望优势 /
-        低于平衡线）、末轮仓位倍数、连击断轮数、备用本金以及四大倍投模式各期注额与各期净利对比。
-3.  【实战看板】自动验奖与盈亏核算严谨修复：
-      - 重写 auto_verify_live_bets，修复跨年首期回退匹配、按已确认步数从第 1
-        期重算累计本金防止重复计费，并补全所有多维玩法（盘面组合、合数单双、尾数大小、头数、五行、半波、波色、家禽野兽）的自动验奖。
-      - render_live_battle_board
-        精确分离已结算本金/盈亏与在途本金，完善方案评测星级与待开奖状态展示；跟投确认与归档结算均补充二次确认弹窗。
-4.  【多维推荐】、追号倍投 与线程安全优化：
-      - open_multidim_detail_dialog 补全 盘面组合 与 49和局
-        处理并展示汇总抬头；open_live_pending_dialog
-        补全涵盖生肖反推与预期返奖/净利测算。
-      - 增加后台异步请求序号校验（_analytics_req_id / _bt_req_id），防止切换彩种或清空数据时旧线程回写覆盖界面。
-
-完整 main1.py 代码（可直接复制保存覆盖）：
-
 import os
 import re
 import json
@@ -2669,7 +2642,7 @@ class LottoQuantMobileApp:
             label="测算周期",
             value=cur_span_lbl,
             options=[ft.dropdown.Option(x) for x in list(self.SPAN_MAP.keys())],
-            width=116,
+            width=112,
             text_size=11,
             bgcolor=BG_DARK,
             border_color=BORDER_COLOR,
@@ -2825,7 +2798,7 @@ class LottoQuantMobileApp:
 
         def drill_to_month(month_key):
             opt_txt = f"{month_key} 月明细"
-            if any(opt.key == opt_txt for opt in dd_detail_month.options):
+            if any(opt.key == opt_txt or opt.text == opt_txt for opt in dd_detail_month.options):
                 dd_detail_month.value = opt_txt
                 state["view_mode"] = "detailed"
                 seg_view.selected = {"detailed"}
@@ -3033,12 +3006,13 @@ class LottoQuantMobileApp:
         recalculate()
 
         dlg_content = ft.Container(
+            width=360,
             height=460,
             content=ft.Column(
                 scroll=ft.ScrollMode.AUTO,
                 spacing=8,
                 controls=[
-                    ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[sw_lock, sw_cb]),
+                    ft.Row(wrap=True, spacing=8, controls=[sw_lock, sw_cb]),
                     ft.Row(spacing=6, controls=[dd_span, dd_mode]),
                     summary_box,
                     ft.Row(controls=[ft.Container(content=seg_view, expand=True)]),
@@ -3166,6 +3140,7 @@ class LottoQuantMobileApp:
 
         def confirm_clear_all(e):
             self.close_dialog(dlg)
+
             def do_clear(ev):
                 deleted = LottoDatabase.clear_live_bets(src)
                 self.close_dialog(confirm_dlg)
