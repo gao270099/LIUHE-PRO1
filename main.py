@@ -194,12 +194,8 @@ def hscroll_row(controls, spacing=8, alignment=ft.MainAxisAlignment.START):
     )
 
 
-def hscroll_text(text, size=12, weight=ft.FontWeight.NORMAL, color=TEXT_PRIMARY):
-    return hscroll_row([ft.Text(str(text), size=size, weight=weight, color=color, max_lines=1)])
-
-
 def labeled_box(ctrl, top=8):
-    """为带浮动 label 的 Dropdown/TextField 预留顶部空间，防止在滚动容器中顶部标题被裁切"""
+    """为带浮动 label 的 Dropdown/TextField 预留顶部空间，防止顶部标签被裁切"""
     return ft.Container(padding=ft.padding.only(top=top), content=ctrl)
 
 
@@ -504,12 +500,23 @@ class LottoQuantMobileApp:
             except Exception:
                 pass
 
-    def _dialog_dims(self, max_w=440, max_h=470, h_ratio=0.58):
+    def _dialog_dims(self, max_w=460, max_h=520, h_ratio=0.64):
         pw = self.page.width or 360
         ph = self.page.height or 720
-        w = min(max_w, max(250, int(pw - 64)))
-        h = min(max_h, max(280, int(ph * h_ratio)))
+        w = min(max_w, max(276, int(pw - 48)))
+        h = min(max_h, max(300, int(ph * h_ratio)))
         return w, h
+
+    def _make_dialog(self, title_ctrl, content_ctrl, actions):
+        return ft.AlertDialog(
+            title=title_ctrl,
+            content=content_ctrl,
+            actions=actions,
+            inset_padding=ft.padding.symmetric(horizontal=12, vertical=20),
+            title_padding=ft.padding.only(left=14, right=14, top=14, bottom=6),
+            content_padding=ft.padding.symmetric(horizontal=12, vertical=8),
+            actions_padding=ft.padding.only(left=14, right=14, bottom=10, top=4),
+        )
 
     def show_snack(self, msg, color=ACCENT_GREEN):
         self.lbl_status.value = f"● {msg}"
@@ -785,7 +792,7 @@ class LottoQuantMobileApp:
                 controls=[
                     single_line_text("🎯 下期号码预测与追号联动", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN),
                     labeled_box(self.dd_algo),
-                    hscroll_row([labeled_box(self.dd_z_count), labeled_box(self.tf_chase_stages), labeled_box(self.sw_lock_head)], spacing=8),
+                    ft.Row(wrap=True, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[labeled_box(self.dd_z_count), labeled_box(self.tf_chase_stages), labeled_box(self.sw_lock_head)]),
                     signal_card,
                     ft.Row(
                         spacing=10,
@@ -817,7 +824,7 @@ class LottoQuantMobileApp:
                 horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                 controls=[
                     single_line_text("📊 多维遗漏实时监控", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN),
-                    hscroll_row([self.omission_mode_seg]),
+                    ft.Row(controls=[ft.Container(content=self.omission_mode_seg, expand=True)]),
                     self.omission_list,
                 ],
             )
@@ -868,12 +875,26 @@ class LottoQuantMobileApp:
                         bgcolor=CARD_BG_ALT,
                         border_radius=8,
                         padding=ft.padding.symmetric(horizontal=10, vertical=7),
-                        content=hscroll_row([
-                            ft.Text(f"{row['生肖']}", size=15, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER),
-                            ft.Text(f"({row['包含码数']}码·出{row['出现次数']}次)", size=11, color=TEXT_SECONDARY),
-                            ft.Text(f"遗漏{om_v}期(均{row['平均遗漏']})", size=11, color=ACCENT_AMBER if om_v == 0 else TEXT_PRIMARY),
-                            pill_badge(st, st_col),
-                        ], spacing=8),
+                        content=ft.Row(
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            controls=[
+                                ft.Container(
+                                    expand=True,
+                                    content=ft.Row(
+                                        wrap=True,
+                                        spacing=6,
+                                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                        controls=[
+                                            ft.Text(f"{row['生肖']}", size=15, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER),
+                                            ft.Text(f"({row['包含码数']}码·出{row['出现次数']}次)", size=11, color=TEXT_SECONDARY),
+                                            ft.Text(f"遗漏{om_v}期(均{row['平均遗漏']})", size=11, color=ACCENT_AMBER if om_v == 0 else TEXT_PRIMARY),
+                                        ],
+                                    ),
+                                ),
+                                pill_badge(st, st_col),
+                            ],
+                        ),
                     )
                 )
         elif mode == "hw":
@@ -883,10 +904,22 @@ class LottoQuantMobileApp:
                         bgcolor=CARD_BG_ALT,
                         border_radius=8,
                         padding=ft.padding.symmetric(horizontal=10, vertical=7),
-                        content=hscroll_row([
-                            ft.Text(f"【{row['半波']}】", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER),
-                            ft.Text(f"出{row['开出次数']}次 | 遗漏{row['当前遗漏']}期 | 均{row['平均遗漏']}", size=11, color=TEXT_PRIMARY),
-                        ], spacing=10),
+                        content=ft.Row(
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            controls=[
+                                ft.Text(f"【{row['半波']}】", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER),
+                                ft.Container(
+                                    expand=True,
+                                    content=ft.Text(
+                                        f"出{row['开出次数']}次 | 遗漏{row['当前遗漏']}期 | 均{row['平均遗漏']}",
+                                        size=11,
+                                        color=TEXT_PRIMARY,
+                                        text_align=ft.TextAlign.RIGHT,
+                                    ),
+                                ),
+                            ],
+                        ),
                     )
                 )
         else:
@@ -896,10 +929,22 @@ class LottoQuantMobileApp:
                         bgcolor=CARD_BG_ALT,
                         border_radius=8,
                         padding=ft.padding.symmetric(horizontal=10, vertical=7),
-                        content=hscroll_row([
-                            ft.Text(f"【{row['两面形态']}】", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN),
-                            ft.Text(f"出{row['开出次数']}次 | 遗漏{row['当前遗漏']}期 | 均{row['平均遗漏']}", size=11, color=TEXT_PRIMARY),
-                        ], spacing=10),
+                        content=ft.Row(
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            controls=[
+                                ft.Text(f"【{row['两面形态']}】", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN),
+                                ft.Container(
+                                    expand=True,
+                                    content=ft.Text(
+                                        f"出{row['开出次数']}次 | 遗漏{row['当前遗漏']}期 | 均{row['平均遗漏']}",
+                                        size=11,
+                                        color=TEXT_PRIMARY,
+                                        text_align=ft.TextAlign.RIGHT,
+                                    ),
+                                ),
+                            ],
+                        ),
                     )
                 )
         self.omission_list.controls = items
@@ -923,7 +968,6 @@ class LottoQuantMobileApp:
             label="倍投策略模式",
             value=self.PLAN_MODE_OPTIONS[0],
             options=[ft.dropdown.Option(x) for x in self.PLAN_MODE_OPTIONS],
-            width=210,
             text_size=12,
             bgcolor=BG_DARK,
             border_color=BORDER_COLOR,
@@ -936,9 +980,9 @@ class LottoQuantMobileApp:
                 horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                 controls=[
                     single_line_text("📈 追号与对冲倍投精算参数", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN),
-                    hscroll_text(self.lbl_active_picks.value, size=13, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER) if False else self.lbl_active_picks,
+                    self.lbl_active_picks,
                     self.lbl_plan_be_info,
-                    hscroll_row([labeled_box(self.tf_target_profit), labeled_box(self.dd_plan_mode)], spacing=8),
+                    ft.Row(spacing=8, controls=[labeled_box(self.tf_target_profit), ft.Container(content=labeled_box(self.dd_plan_mode), expand=True)]),
                     ft.Row(controls=[action_btn("💼 确认追号计划并推送至【实战看板】➔", lambda e: self.commit_chase_plan_to_live(), bgcolor="#12945E", height=42, expand=True, size=13)]),
                 ],
             )
@@ -1013,15 +1057,12 @@ class LottoQuantMobileApp:
                         spacing=4,
                         horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                         controls=[
-                            hscroll_row([
-                                ft.Text(f"第 {s} 期 · 单码 {bet} 元/码", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER, max_lines=1),
-                                ft.Text(f"净利 {pnl:+d} 元", size=14, weight=ft.FontWeight.BOLD, color=pnl_col, max_lines=1),
-                            ], spacing=12),
-                            hscroll_row([
-                                ft.Text(f"当期 {cur_cost:,} 元 | 累计 {cum_cost:,} 元", size=11, color=TEXT_SECONDARY, max_lines=1),
-                                ft.Text(f"返还 {payout:,} 元", size=11, color=ACCENT_CYAN, max_lines=1),
-                            ], spacing=12),
-                            hscroll_text(f"💡 {note}", size=11, color=TEXT_SECONDARY),
+                            ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
+                                ft.Container(content=ft.Text(f"第 {s} 期 · 单码 {bet} 元/码", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER), expand=True),
+                                ft.Text(f"净利 {pnl:+d} 元", size=14, weight=ft.FontWeight.BOLD, color=pnl_col),
+                            ]),
+                            ft.Text(f"当期 {cur_cost:,} 元 | 累计 {cum_cost:,} 元 | 返还 {payout:,} 元", size=11, color=TEXT_SECONDARY),
+                            ft.Text(f"💡 {note}", size=11, color=TEXT_SECONDARY),
                         ],
                     ),
                 )
@@ -1072,10 +1113,10 @@ class LottoQuantMobileApp:
                 spacing=8,
                 horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                 controls=[
-                    hscroll_row([
-                        ft.Text("📊 全量 33 项多维形态参考全表", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN, max_lines=1),
+                    ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                        ft.Container(content=ft.Text("📊 全量 33 项多维形态参考全表", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN), expand=True),
                         labeled_box(self.dd_rec_period),
-                    ], spacing=10),
+                    ]),
                     self.all33_rec_list,
                 ],
             )
@@ -1099,13 +1140,18 @@ class LottoQuantMobileApp:
                 spacing=6,
                 horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                 controls=[
-                    hscroll_row([
-                        pill_badge(m["dim"], ACCENT_CYAN),
-                        ft.Text(f"{m['val']} ({len(target_codes)}码)", size=13, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER, max_lines=1),
-                        ft.Text(f"遗漏{m['om']}", size=11, weight=ft.FontWeight.BOLD, color=ACCENT_RED, max_lines=1),
-                    ], spacing=8),
-                    hscroll_text(f"极值: {m['max_miss']} | {m['prob']} · {m['rate']}", size=11, color=ACCENT_GREEN),
-                    hscroll_text(f"号码: {codes_display_str}", size=12, color=TEXT_PRIMARY),
+                    ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                        ft.Container(
+                            expand=True,
+                            content=ft.Row(wrap=True, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                                pill_badge(m["dim"], ACCENT_CYAN),
+                                ft.Text(f"{m['val']} ({len(target_codes)}码)", size=13, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER),
+                            ]),
+                        ),
+                        ft.Text(f"遗漏{m['om']}", size=11, weight=ft.FontWeight.BOLD, color=ACCENT_RED),
+                    ]),
+                    ft.Text(f"极值: {m['max_miss']} | {m['prob']} · {m['rate']}", size=11, color=ACCENT_GREEN),
+                    ft.Text(f"号码: {codes_display_str}", size=12, color=TEXT_PRIMARY),
                     ft.Row(spacing=6, controls=[
                         outline_btn("🔍 穿透", lambda e, item=m, sp=span_val: self.open_multidim_detail_dialog(item, sp), height=34),
                         outline_btn("📋 复制", lambda e, cs=codes_display_str: self.copy_text(cs, "已复制推荐号码"), height=34),
@@ -1134,14 +1180,14 @@ class LottoQuantMobileApp:
             on_change=lambda e: self.render_live_battle_board(),
         )
 
-        self.lbl_bayesian_badge = ft.Text("盘口: 识别中...", size=11, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN, max_lines=1)
+        self.lbl_bayesian_badge = ft.Text("盘口: 识别中...", size=11, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN)
 
-        self.kpi_cost = ft.Text("0 元", size=14, weight=ft.FontWeight.BOLD, color=TEXT_SECONDARY, max_lines=1)
-        self.kpi_win = ft.Text("0 元", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER, max_lines=1)
-        self.kpi_pnl = ft.Text("+0 元", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_GREEN, max_lines=1)
-        self.kpi_roi = ft.Text("0.0%", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN, max_lines=1)
-        self.kpi_wr = ft.Text("0.0%", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN, max_lines=1)
-        self.kpi_bust = ft.Text("0 轮", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_RED, max_lines=1)
+        self.kpi_cost = ft.Text("0 元", size=14, weight=ft.FontWeight.BOLD, color=TEXT_SECONDARY)
+        self.kpi_win = ft.Text("0 元", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER)
+        self.kpi_pnl = ft.Text("+0 元", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_GREEN)
+        self.kpi_roi = ft.Text("0.0%", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN)
+        self.kpi_wr = ft.Text("0.0%", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN)
+        self.kpi_bust = ft.Text("0 轮", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_RED)
 
         def kpi_mini_card(title, val_ctrl, accent):
             return ft.Container(
@@ -1153,7 +1199,7 @@ class LottoQuantMobileApp:
                 content=ft.Column(
                     spacing=2,
                     horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
-                    controls=[single_line_text(title, size=10, weight=ft.FontWeight.NORMAL, color=TEXT_SECONDARY), hscroll_row([val_ctrl])],
+                    controls=[single_line_text(title, size=10, weight=ft.FontWeight.NORMAL, color=TEXT_SECONDARY), val_ctrl],
                 ),
             )
 
@@ -1174,9 +1220,9 @@ class LottoQuantMobileApp:
                 spacing=8,
                 horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                 controls=[
-                    ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                    ft.Row(spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
                         self.dd_live_span,
-                        ft.Container(bgcolor="#132238", border=ft.border.all(1, "#1E3A8A"), border_radius=8, padding=ft.padding.symmetric(horizontal=8, vertical=6), expand=True, content=hscroll_row([self.lbl_bayesian_badge])),
+                        ft.Container(bgcolor="#132238", border=ft.border.all(1, "#1E3A8A"), border_radius=8, padding=ft.padding.symmetric(horizontal=8, vertical=6), expand=True, content=self.lbl_bayesian_badge),
                     ]),
                     kpi_grid,
                     ft.Row(spacing=6, controls=[
@@ -1212,7 +1258,7 @@ class LottoQuantMobileApp:
     def build_tab_backtest(self):
         self.lbl_bt_smart_title = ft.Text("🎯 综合优选组合: 等待数据加载...", size=13, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER)
         self.lbl_bt_smart_params = ft.Text("● 置信度与可选性参数: 暂无数据", size=11, color=TEXT_SECONDARY)
-        self.lbl_bt_smart_conf = ft.Text("置信度: --", size=11, weight=ft.FontWeight.BOLD, color="#34D399", max_lines=1)
+        self.lbl_bt_smart_conf = ft.Text("置信度: --", size=11, weight=ft.FontWeight.BOLD, color="#34D399")
 
         self.btn_smart_history = outline_btn("📊 历史回测", None, height=34, expand=True, disabled=True)
         self.btn_smart_calendar = outline_btn("📅 月历回测", None, height=34, expand=True, disabled=True)
@@ -1224,10 +1270,10 @@ class LottoQuantMobileApp:
                 spacing=8,
                 horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                 controls=[
-                    hscroll_row([
-                        ft.Text("🧠 AI 智能交叉优选", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN, max_lines=1),
+                    ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                        ft.Text("🧠 AI 智能交叉优选", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN),
                         ft.Container(bgcolor="#0D3B2E", border=ft.border.all(1, ACCENT_GREEN), border_radius=8, padding=ft.padding.symmetric(horizontal=8, vertical=4), content=self.lbl_bt_smart_conf),
-                    ], spacing=8),
+                    ]),
                     self.lbl_bt_smart_title,
                     self.lbl_bt_smart_params,
                     ft.Row(spacing=6, controls=[self.btn_smart_history, self.btn_smart_calendar]),
@@ -1256,11 +1302,11 @@ class LottoQuantMobileApp:
                 spacing=8,
                 horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                 controls=[
-                    hscroll_row([
-                        ft.Text("🎯 核心算法实盘动态矩阵", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN, max_lines=1),
+                    ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                        ft.Container(content=ft.Text("🎯 核心算法实盘动态矩阵", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN), expand=True),
                         self.dd_board_span,
-                    ], spacing=10),
-                    hscroll_row([self.sw_board_lock, self.sw_board_cb], spacing=12),
+                    ]),
+                    ft.Row(wrap=True, spacing=10, controls=[self.sw_board_lock, self.sw_board_cb]),
                     self.algo_status_list,
                 ],
             )
@@ -1270,7 +1316,7 @@ class LottoQuantMobileApp:
             label="回测周期",
             value="30期",
             options=[ft.dropdown.Option(x) for x in ["7期", "30期", "60期", "90期", "120期", "180期", "240期", "300期"]],
-            width=102,
+            width=96,
             text_size=12,
             bgcolor=BG_DARK,
             border_color=BORDER_COLOR,
@@ -1280,7 +1326,6 @@ class LottoQuantMobileApp:
             label="测试算法",
             value=self.ALGO_OPTIONS[0],
             options=[ft.dropdown.Option(x) for x in self.ALGO_OPTIONS],
-            width=210,
             text_size=12,
             bgcolor=BG_DARK,
             border_color=BORDER_COLOR,
@@ -1305,8 +1350,8 @@ class LottoQuantMobileApp:
                 horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                 controls=[
                     single_line_text("📑 策略全量 Walk-Forward 回测战报", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN),
-                    hscroll_row([labeled_box(self.dd_bt_periods), labeled_box(self.dd_bt_algo)], spacing=6),
-                    labeled_box(self.dd_bt_mode),
+                    ft.Row(spacing=6, controls=[labeled_box(self.dd_bt_periods), ft.Container(content=labeled_box(self.dd_bt_mode), expand=True)]),
+                    labeled_box(self.dd_bt_algo),
                     ft.Row(spacing=6, controls=[
                         outline_btn("📋 复制战报", lambda e: self.copy_bt_report(), height=38, expand=True),
                         action_btn("🚀 执行回测", lambda e: self.execute_advanced_backtest(), bgcolor="#12945E", height=38, expand=True, size=12),
@@ -1507,10 +1552,10 @@ class LottoQuantMobileApp:
             self.close_dialog(dlg)
             self.show_snack(f"已清空 [{cname}] 本地开奖数据共 {deleted} 期！", ACCENT_AMBER)
 
-        dlg = ft.AlertDialog(
-            title=ft.Text("二次确认", size=15),
-            content=ft.Text(f"确定要彻底清空 [{cname}] 的所有本地开奖数据吗？此操作不可撤销！", size=13),
-            actions=[
+        dlg = self._make_dialog(
+            ft.Text("二次确认", size=15),
+            ft.Text(f"确定要彻底清空 [{cname}] 的所有本地开奖数据吗？此操作不可撤销！", size=13),
+            [
                 outline_btn("取消", lambda e: self.close_dialog(dlg), height=36),
                 action_btn("确认清空", do_clear, bgcolor="#DC2626", height=36),
             ],
@@ -1581,12 +1626,21 @@ class LottoQuantMobileApp:
                     bgcolor=CARD_BG_ALT,
                     border_radius=8,
                     padding=ft.padding.symmetric(horizontal=10, vertical=6),
-                    content=hscroll_row([
-                        ft.Text(f"{row.get('期数显示', '')}", size=12, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY, max_lines=1),
-                        ball_chip(num_val, size=26),
-                        ft.Text(f"{z_val}·{wuxing_str}", size=12, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER, max_lines=1),
-                        ft.Text(f"{color_str} | {hw_str} | {bsoe_str}", size=11, color=TEXT_SECONDARY, max_lines=1),
-                    ], spacing=8),
+                    content=ft.Row(
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        controls=[
+                            ft.Row(spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                                ft.Text(f"{row.get('期数显示', '')}", size=12, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY),
+                                ball_chip(num_val, size=26),
+                                ft.Text(f"{z_val}·{wuxing_str}", size=12, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER),
+                            ]),
+                            ft.Container(
+                                expand=True,
+                                content=ft.Text(f"{color_str} | {hw_str} | {bsoe_str}", size=11, color=TEXT_SECONDARY, text_align=ft.TextAlign.RIGHT),
+                            ),
+                        ],
+                    ),
                 )
             )
         self.history_list.controls = hist_items
@@ -1770,12 +1824,12 @@ class LottoQuantMobileApp:
                         spacing=6,
                         horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                         controls=[
-                            hscroll_row([
+                            ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                                ft.Container(content=ft.Text(cand["name"], size=13, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY), expand=True),
                                 pill_badge(f"第 {cand['step']}/3 期", step_col),
-                                ft.Text(cand["name"], size=13, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY, max_lines=1),
-                            ], spacing=8),
-                            hscroll_text(f"推荐: {cand['picks_str']} (共{cand['total_codes']}码)", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER),
-                            hscroll_text(f"胜率: {cand['period_rate']} | 单期/3期概率: {cand['p_single']*100:.1f}% / {cand['p_three']*100:.1f}% | {cand['dist_bust']}", size=11, color=cand["dist_bust_color"]),
+                            ]),
+                            ft.Text(f"推荐: {cand['picks_str']} (共{cand['total_codes']}码)", size=14, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER),
+                            ft.Text(f"胜率: {cand['period_rate']} | 单期/3期概率: {cand['p_single']*100:.1f}% / {cand['p_three']*100:.1f}% | {cand['dist_bust']}", size=11, color=cand["dist_bust_color"]),
                             ft.Row(spacing=6, controls=[
                                 outline_btn("📊 回测/月历", lambda e, ai=idx, an=cand["name"]: self.open_algo_backtest_dialog(ai, an, is_ai_smart=False, initial_tab="detailed"), height=34),
                                 outline_btn("📋 复制", lambda e, cs=cand["codes_display_str"]: self.copy_text(cs, "已复制算法号码"), height=34),
@@ -1844,11 +1898,11 @@ class LottoQuantMobileApp:
                             spacing=4,
                             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                             controls=[
-                                hscroll_row([
-                                    ft.Text(f"{label} · 实测 {actual_span} 期", size=13, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY, max_lines=1),
-                                    ft.Text(f"{pnl_sum:+,} 元", size=15, weight=ft.FontWeight.BOLD, color=pnl_col, max_lines=1),
-                                ], spacing=12),
-                                hscroll_text(f"执行 {res['rounds']} 轮 | 胜 {res['win_rounds']} 轮 ({wr:.1f}%) | 断缆 {res['loss_rounds']} 轮 | 流水 {cost_sum:,} 元", size=11, color=TEXT_SECONDARY),
+                                ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
+                                    ft.Container(content=ft.Text(f"{label} · 实测 {actual_span} 期", size=13, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY), expand=True),
+                                    ft.Text(f"{pnl_sum:+,} 元", size=15, weight=ft.FontWeight.BOLD, color=pnl_col),
+                                ]),
+                                ft.Text(f"执行 {res['rounds']} 轮 | 胜 {res['win_rounds']} 轮 ({wr:.1f}%) | 断缆 {res['loss_rounds']} 轮 | 流水 {cost_sum:,} 元", size=11, color=TEXT_SECONDARY),
                             ],
                         )
                     )
@@ -2326,16 +2380,16 @@ class LottoQuantMobileApp:
                             spacing=3,
                             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                             controls=[
-                                hscroll_row([
-                                    ft.Text(s_key, size=13, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY, max_lines=1),
-                                    ft.Text(pnl_txt, size=13, weight=ft.FontWeight.BOLD, color=p_col, max_lines=1),
-                                ], spacing=10),
-                                hscroll_text(
+                                ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
+                                    ft.Container(content=ft.Text(s_key, size=13, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY), expand=True),
+                                    ft.Text(pnl_txt, size=13, weight=ft.FontWeight.BOLD, color=p_col),
+                                ]),
+                                ft.Text(
                                     f"执行 {total_r} 轮({exec_p}期) | 胜率 {wr_txt} | 投入 {cd['cost']:,}元 | 返还 {cd['payout']:,}元",
                                     size=11,
                                     color=TEXT_SECONDARY,
                                 ),
-                                hscroll_text(rating, size=11, weight=ft.FontWeight.BOLD, color=r_col),
+                                ft.Text(rating, size=11, weight=ft.FontWeight.BOLD, color=r_col),
                             ],
                         ),
                     )
@@ -2408,12 +2462,12 @@ class LottoQuantMobileApp:
                         spacing=6,
                         horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                         controls=[
-                            hscroll_row([
+                            ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                                ft.Container(content=ft.Text(f"#{task_id} · {task['task_name']} ({len(codes_list)}码)", size=13, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER), expand=True),
                                 pill_badge(f"第 {cur_s}/{stages} 期", ACCENT_CYAN),
-                                ft.Text(f"#{task_id} · {task['task_name']} ({len(codes_list)}码)", size=13, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER, max_lines=1),
-                            ], spacing=8),
-                            hscroll_text(f"目标期号: 第 {cur_eval_period} 期 | 单码 {c_bet}元 | 已投 {cost}元 | 返还 {payout}元", size=11, color=TEXT_SECONDARY),
-                            hscroll_text(f"状态: {status}", size=12, weight=ft.FontWeight.BOLD, color=st_color),
+                            ]),
+                            ft.Text(f"目标期号: 第 {cur_eval_period} 期 | 单码 {c_bet}元 | 已投 {cost}元 | 返还 {payout}元", size=11, color=TEXT_SECONDARY),
+                            ft.Text(f"状态: {status}", size=12, weight=ft.FontWeight.BOLD, color=st_color),
                             ft.Row(spacing=6, controls=action_btns),
                         ],
                     ),
@@ -2442,16 +2496,16 @@ class LottoQuantMobileApp:
             self.auto_verify_live_bets(notify=False)
             self.show_snack(f"已确认单号 #{task_id} 第 {cur_s} 期下注 ({cost}元)！", ACCENT_GREEN)
 
-        dlg = ft.AlertDialog(
-            title=ft.Text("逐期跟投确认", size=15),
-            content=ft.Text(
+        dlg = self._make_dialog(
+            ft.Text("逐期跟投确认", size=15),
+            ft.Text(
                 f"确认跟投单号 #{task_id} 的【第 {cur_s} 期】下注？\n"
                 f"● 单码注额: {bet} 元\n"
                 f"● 当期投入资金: {cost} 元 (累计投入: {accum_cost} 元)\n"
                 f"(确认后仅激活第 {cur_s} 期，下期仍需手动确认)",
                 size=13,
             ),
-            actions=[
+            [
                 outline_btn("取消", lambda e: self.close_dialog(dlg), height=36),
                 action_btn("确认下注", do_confirm, bgcolor="#12945E", height=36),
             ],
@@ -2468,15 +2522,15 @@ class LottoQuantMobileApp:
             self.trigger_background_analytics()
             self.show_snack(f"单号 #{task_id} 已{action_name}！", ACCENT_GREEN)
 
-        dlg = ft.AlertDialog(
-            title=ft.Text(f"{action_name}确认", size=15),
-            content=ft.Text(
+        dlg = self._make_dialog(
+            ft.Text(f"{action_name}确认", size=15),
+            ft.Text(
                 f"确定对单号 #{task_id} 执行【{action_name}】？\n\n"
                 f"✔ 当前挂单将从在途明细移除；\n"
                 f"✔ 累计投入与最终盈亏将永久保留在实战战报大盘中。",
                 size=13,
             ),
-            actions=[
+            [
                 outline_btn("取消", lambda e: self.close_dialog(dlg), height=36),
                 action_btn(f"确认{action_name}", do_archive, bgcolor="#12945E" if is_win else "#DC2626", height=36),
             ],
@@ -2488,10 +2542,10 @@ class LottoQuantMobileApp:
             self.close_dialog(dlg)
             self.delete_live_task(task_id)
 
-        dlg = ft.AlertDialog(
-            title=ft.Text("删除确认", size=15),
-            content=ft.Text(f"确定要删除实战计划单据 #{task_id} 【{task_name}】 吗？\n删除后不可恢复！", size=13),
-            actions=[
+        dlg = self._make_dialog(
+            ft.Text("删除确认", size=15),
+            ft.Text(f"确定要删除实战计划单据 #{task_id} 【{task_name}】 吗？\n删除后不可恢复！", size=13),
+            [
                 outline_btn("取消", lambda e: self.close_dialog(dlg), height=36),
                 action_btn("确认删除", do_delete, bgcolor="#DC2626", height=36),
             ],
@@ -2570,13 +2624,13 @@ class LottoQuantMobileApp:
                     spacing=4,
                     horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                     controls=[
-                        hscroll_row([
-                            ft.Text(f"近 {period_limit} 期战绩 ({win_r}胜/{loss_r}断 · 连断{consec_bust}轮)", size=13, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY, max_lines=1),
-                            ft.Text(f"净纯利 {pnl:+,} 元", size=14, weight=ft.FontWeight.BOLD, color=pnl_col, max_lines=1),
-                        ], spacing=10),
-                        hscroll_text(f"实测胜率: {rate:.1f}% (平衡门槛 {be_3_pct:.1f}% · {edge_desc})", size=11, color=ACCENT_CYAN),
-                        hscroll_text(f"仓位 {last_mult:.2f}x | 总流水: {turnover:,} 元 | 岁首: {lock_status_txt}", size=11, color=TEXT_SECONDARY),
-                        hscroll_text(f"末轮倍率: {bets[0]}/{bets[1]}/{bets[2]}元/码 | 注额: {stakes[0]:,}/{stakes[1]:,}/{stakes[2]:,}元 (本金{stake_sum:,}元)", size=11, color=TEXT_SECONDARY),
+                        ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
+                            ft.Container(content=ft.Text(f"近 {period_limit} 期战绩 ({win_r}胜/{loss_r}断 · 连断{consec_bust}轮)", size=13, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY), expand=True),
+                            ft.Text(f"净纯利 {pnl:+,} 元", size=14, weight=ft.FontWeight.BOLD, color=pnl_col),
+                        ]),
+                        ft.Text(f"实测胜率: {rate:.1f}% (平衡门槛 {be_3_pct:.1f}% · {edge_desc})", size=11, color=ACCENT_CYAN),
+                        ft.Text(f"仓位 {last_mult:.2f}x | 总流水: {turnover:,} 元 | 岁首: {lock_status_txt}", size=11, color=TEXT_SECONDARY),
+                        ft.Text(f"末轮倍率: {bets[0]}/{bets[1]}/{bets[2]}元/码 | 注额: {stakes[0]:,}/{stakes[1]:,}/{stakes[2]:,}元 (本金{stake_sum:,}元)", size=11, color=TEXT_SECONDARY),
                     ],
                 ),
             )
@@ -2619,12 +2673,12 @@ class LottoQuantMobileApp:
                         spacing=2,
                         horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                         controls=[
-                            hscroll_row([
-                                ft.Text(f"{m_name}{' [当前]' if is_cur else ''}", size=12, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY, max_lines=1),
-                                ft.Text(f"{m_pnl:+,} 元", size=13, weight=ft.FontWeight.BOLD, color=m_col, max_lines=1),
-                            ], spacing=10),
-                            hscroll_text(f"胜率 {m_rate:.1f}%({m_win}/{m_tot}) | 断 {m_loss}轮 | 倍率 {bets_str} | 本金 {m_max_cost:,}元", size=11, color=TEXT_SECONDARY),
-                            hscroll_text(f"各期注额 {stakes_str}元 | 各期净利 {pnl_steps_str}元", size=10, color=TEXT_SECONDARY),
+                            ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
+                                ft.Container(content=ft.Text(f"{m_name}{' [当前]' if is_cur else ''}", size=12, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY), expand=True),
+                                ft.Text(f"{m_pnl:+,} 元", size=13, weight=ft.FontWeight.BOLD, color=m_col),
+                            ]),
+                            ft.Text(f"胜率 {m_rate:.1f}%({m_win}/{m_tot}) | 断 {m_loss}轮 | 倍率 {bets_str} | 本金 {m_max_cost:,}元", size=11, color=TEXT_SECONDARY),
+                            ft.Text(f"各期注额 {stakes_str}元 | 各期净利 {pnl_steps_str}元", size=10, color=TEXT_SECONDARY),
                         ],
                     ),
                 )
@@ -2690,7 +2744,7 @@ class LottoQuantMobileApp:
                 c = b * codes_n
                 cum += c
                 net = b * cur_odds - cum
-                lines.append(hscroll_text(f"第{idx}期: 单码{b}元 | 当期{c:,}元 | 累计{cum:,}元 | 净利{net:+,}元", size=12, color=ACCENT_GREEN if net >= 0 else ACCENT_RED))
+                lines.append(ft.Text(f"第{idx}期: 单码{b}元 | 当期{c:,}元 | 累计{cum:,}元 | 净利{net:+,}元", size=12, color=ACCENT_GREEN if net >= 0 else ACCENT_RED))
             preview_col.controls = lines
             self._safe_update()
 
@@ -2721,10 +2775,10 @@ class LottoQuantMobileApp:
             self.show_snack("计划已加入【实战看板】！首期待确认下注。", ACCENT_GREEN)
 
         tag_txt = f"{t_type} · {source_tag}" if source_tag else t_type
-        dlg_w, _ = self._dialog_dims(max_w=400, max_h=440)
-        dlg = ft.AlertDialog(
-            title=ft.Text("🎯 确认投注并生成追号计划", size=15),
-            content=ft.Container(
+        dlg_w, _ = self._dialog_dims(max_w=420, max_h=460)
+        dlg = self._make_dialog(
+            ft.Text("🎯 确认投注并生成追号计划", size=15),
+            ft.Container(
                 width=dlg_w,
                 content=ft.Column(
                     tight=True,
@@ -2740,7 +2794,7 @@ class LottoQuantMobileApp:
                     ],
                 ),
             ),
-            actions=[
+            [
                 outline_btn("取消", lambda e: self.close_dialog(dlg), height=36),
                 action_btn("✔ 确认加入实战", confirm_bet, bgcolor="#12945E", height=36),
             ],
@@ -2751,8 +2805,8 @@ class LottoQuantMobileApp:
         sub_rows = self.raw_full_rows[:span_limit] if self.raw_full_rows else []
         target_vals = item_data.get("raw_vals", [])
         raw_type = item_data.get("raw_type", "")
-        dlg_w, dlg_h = self._dialog_dims(max_w=420, max_h=440)
-        rows_col = ft.Column(spacing=4, scroll=ft.ScrollMode.AUTO, height=max(200, dlg_h - 100), horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+        dlg_w, dlg_h = self._dialog_dims(max_w=440, max_h=480)
+        rows_col = ft.Column(spacing=4, scroll=ft.ScrollMode.AUTO, height=max(200, dlg_h - 110), horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
         consec_miss, consec_hit = 0, 0
         for row in sub_rows:
@@ -2797,10 +2851,10 @@ class LottoQuantMobileApp:
                 st_txt, st_col = f"✘ 连挂{consec_miss}", ACCENT_RED
 
             rows_col.controls.append(
-                hscroll_row([
-                    ft.Text(f"{p_display} · 特码 {str(sp).zfill(2)} ({cur_attr})", size=12, color=TEXT_PRIMARY, max_lines=1),
-                    ft.Text(st_txt, size=12, weight=ft.FontWeight.BOLD, color=st_col, max_lines=1),
-                ], spacing=10)
+                ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
+                    ft.Container(content=ft.Text(f"{p_display} · 特码 {str(sp).zfill(2)} ({cur_attr})", size=12, color=TEXT_PRIMARY), expand=True),
+                    ft.Text(st_txt, size=12, weight=ft.FontWeight.BOLD, color=st_col),
+                ])
             )
 
         header_info = ft.Container(
@@ -2808,23 +2862,23 @@ class LottoQuantMobileApp:
             border_radius=8,
             padding=8,
             content=ft.Column(spacing=2, horizontal_alignment=ft.CrossAxisAlignment.STRETCH, controls=[
-                hscroll_text(f"标的: {item_data.get('dim', '')} ➔ {item_data.get('val', '')}", size=11, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN),
-                hscroll_text(f"样本: 近{span_limit}期 | 命中: {item_data.get('rate', '')} | 遗漏: {item_data.get('om', '')} | 极值: {item_data.get('max_miss', '')}", size=11, color=TEXT_PRIMARY),
+                ft.Text(f"标的: {item_data.get('dim', '')} ➔ {item_data.get('val', '')}", size=11, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN),
+                ft.Text(f"样本: 近{span_limit}期 | 命中: {item_data.get('rate', '')} | 遗漏: {item_data.get('om', '')} | 极值: {item_data.get('max_miss', '')}", size=11, color=TEXT_PRIMARY),
             ]),
         )
 
-        dlg = ft.AlertDialog(
-            title=hscroll_text(f"🔍 穿透明细: {item_data.get('val', '')}", size=14, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY),
-            content=ft.Container(
+        dlg = self._make_dialog(
+            ft.Text(f"🔍 穿透明细: {item_data.get('val', '')}", size=14, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY),
+            ft.Container(
                 width=dlg_w,
                 content=ft.Column(tight=True, spacing=8, horizontal_alignment=ft.CrossAxisAlignment.STRETCH, controls=[header_info, rows_col]),
             ),
-            actions=[outline_btn("关闭", lambda e: self.close_dialog(dlg), height=36)],
+            [outline_btn("关闭", lambda e: self.close_dialog(dlg), height=36)],
         )
         self.open_dialog(dlg)
 
     def open_algo_backtest_dialog(self, algo_idx, algo_name, is_ai_smart=False, initial_tab="detailed"):
-        """历史回测穿透弹窗：支持实时调参、逐轮明细左右滑动及全年1~12月横向全字段月历统计回测"""
+        """历史回测穿透弹窗：支持完整换行显示、实时调参及全年1~12月横向左右滑动月历统计"""
         if len(self.raw_full_rows) < 5:
             self.show_snack("当前历史开奖数据不足（至少需5期）！", ACCENT_AMBER)
             return
@@ -2849,7 +2903,6 @@ class LottoQuantMobileApp:
             label="测算周期",
             value=cur_span_lbl,
             options=[ft.dropdown.Option(x) for x in list(self.SPAN_MAP.keys())],
-            width=110,
             text_size=11,
             bgcolor=BG_DARK,
             border_color=BORDER_COLOR,
@@ -2858,7 +2911,6 @@ class LottoQuantMobileApp:
             label="倍投策略",
             value=cur_mode,
             options=[ft.dropdown.Option(x) for x in self.PLAN_MODE_OPTIONS],
-            width=200,
             text_size=11,
             bgcolor=BG_DARK,
             border_color=BORDER_COLOR,
@@ -2874,8 +2926,9 @@ class LottoQuantMobileApp:
                 spacing=6,
                 horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                 controls=[
-                    hscroll_row([sw_lock, sw_cb], spacing=10),
-                    hscroll_row([labeled_box(dd_span), labeled_box(dd_mode)], spacing=6),
+                    ft.Row(wrap=True, spacing=8, controls=[sw_lock, sw_cb]),
+                    labeled_box(dd_span),
+                    labeled_box(dd_mode),
                 ],
             ),
         )
@@ -2923,7 +2976,7 @@ class LottoQuantMobileApp:
             bgcolor=BG_DARK,
             border_color=BORDER_COLOR,
         )
-        lbl_cal_note = ft.Text("按自然月 1日~31日 统计（表格可左右滑动 · 点击月份查明细）", size=10, color=TEXT_SECONDARY, max_lines=1)
+        lbl_cal_note = ft.Text("👈 表格支持左右滑动查看全部9列 · 点击月份查明细", size=10, color=ACCENT_CYAN)
         cal_kpi_col = ft.Column(spacing=4, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
         cal_list_col = ft.Column(spacing=6, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
@@ -2965,11 +3018,11 @@ class LottoQuantMobileApp:
             spacing=6,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             controls=[
-                hscroll_row([
+                ft.Row(spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
                     labeled_box(dd_cal_year),
-                    labeled_box(action_btn("📋 复制月历战报", copy_cal_report, bgcolor="#12945E", height=36, width=136)),
-                ], spacing=8),
-                hscroll_row([lbl_cal_note]),
+                    ft.Container(expand=True, content=labeled_box(action_btn("📋 复制月历战报", copy_cal_report, bgcolor="#12945E", height=36, expand=True))),
+                ]),
+                lbl_cal_note,
                 cal_kpi_col,
                 cal_list_col,
             ],
@@ -3025,16 +3078,13 @@ class LottoQuantMobileApp:
                             spacing=3,
                             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                             controls=[
-                                hscroll_row([
-                                    ft.Text(f"{d['round_title']} · {d['period_display']} ({d['status_txt']})", size=12, weight=ft.FontWeight.BOLD, color=col, max_lines=1),
-                                    ft.Text("0 (空跑)" if is_cd else f"{p_int:+,} 元", size=12, weight=ft.FontWeight.BOLD, color=col, max_lines=1),
-                                ], spacing=10),
-                                hscroll_row([
-                                    ft.Text(d_algo, size=10, weight=ft.FontWeight.BOLD, color=a_col, max_lines=1),
-                                    ft.Text(f"结算: {s_date}", size=10, color=TEXT_SECONDARY, max_lines=1),
-                                ], spacing=10),
-                                hscroll_text(f"方案: {d['picks_str']} | 开出: {str(d['hit_code']).zfill(2)}({d['hit_z']})", size=11, color=ACCENT_AMBER if not is_cd else ACCENT_CYAN),
-                                hscroll_text(cost_line, size=10, color=TEXT_SECONDARY),
+                                ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
+                                    ft.Container(content=ft.Text(f"{d['round_title']} · {d['period_display']} ({d['status_txt']})", size=12, weight=ft.FontWeight.BOLD, color=col), expand=True),
+                                    ft.Text("0 (空跑)" if is_cd else f"{p_int:+,} 元", size=12, weight=ft.FontWeight.BOLD, color=col),
+                                ]),
+                                ft.Text(f"{d_algo}  |  结算: {s_date}", size=10, weight=ft.FontWeight.BOLD, color=a_col),
+                                ft.Text(f"方案: {d['picks_str']}  |  开出: {str(d['hit_code']).zfill(2)}({d['hit_z']})", size=11, color=ACCENT_AMBER if not is_cd else ACCENT_CYAN),
+                                ft.Text(cost_line, size=10, color=TEXT_SECONDARY),
                             ],
                         ),
                     )
@@ -3085,9 +3135,9 @@ class LottoQuantMobileApp:
 
             pnl_c = ACCENT_GREEN if tot_pnl >= 0 else ACCENT_RED
             if undated_rounds > 0:
-                lbl_cal_note.value = f"按自然月1日~31日统计（另有 {undated_rounds} 轮缺日期；表格可左右滑动）"
+                lbl_cal_note.value = f"👈 表格可左右滑动查看全部9列（另有 {undated_rounds} 轮缺日期）"
             else:
-                lbl_cal_note.value = "按自然月 1日~31日 统计（表格可左右滑动 · 点击月份查明细）"
+                lbl_cal_note.value = "👈 表格支持左右滑动查看全部9列 · 点击月份查明细"
 
             def mini_kpi(t, v, col):
                 return ft.Container(
@@ -3100,8 +3150,8 @@ class LottoQuantMobileApp:
                         spacing=1,
                         horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                         controls=[
-                            single_line_text(t, size=10, weight=ft.FontWeight.NORMAL, color=TEXT_SECONDARY),
-                            hscroll_row([ft.Text(v, size=12, weight=ft.FontWeight.BOLD, color=col, max_lines=1)]),
+                            ft.Text(t, size=10, color=TEXT_SECONDARY),
+                            ft.Text(v, size=12, weight=ft.FontWeight.BOLD, color=col),
                         ],
                     ),
                 )
@@ -3135,9 +3185,9 @@ class LottoQuantMobileApp:
                 border_radius=6,
                 padding=ft.padding.symmetric(horizontal=8, vertical=7),
                 content=ft.Row(spacing=8, controls=[
-                    cell("月份", 68, TEXT_SECONDARY, True),
-                    cell("实际盈亏", 86, TEXT_SECONDARY, True, ft.TextAlign.RIGHT),
-                    cell("胜率", 54, TEXT_SECONDARY, True, ft.TextAlign.RIGHT),
+                    cell("月份", 66, TEXT_SECONDARY, True),
+                    cell("实际盈亏", 84, TEXT_SECONDARY, True, ft.TextAlign.RIGHT),
+                    cell("胜率", 52, TEXT_SECONDARY, True, ft.TextAlign.RIGHT),
                     cell("轮次(胜/断)", 84, TEXT_SECONDARY, True, ft.TextAlign.CENTER),
                     cell("月度投入", 76, TEXT_SECONDARY, True, ft.TextAlign.RIGHT),
                     cell("月度返还", 76, TEXT_SECONDARY, True, ft.TextAlign.RIGHT),
@@ -3158,9 +3208,9 @@ class LottoQuantMobileApp:
                             border_radius=6,
                             padding=ft.padding.symmetric(horizontal=8, vertical=7),
                             content=ft.Row(spacing=8, controls=[
-                                cell(f"{target_y}年{m_num:02d}月", 68, TEXT_SECONDARY, False),
-                                cell("0 元", 86, TEXT_SECONDARY, False, ft.TextAlign.RIGHT),
-                                cell("-", 54, TEXT_SECONDARY, False, ft.TextAlign.RIGHT),
+                                cell(f"{target_y}年{m_num:02d}月", 66, TEXT_SECONDARY, False),
+                                cell("0 元", 84, TEXT_SECONDARY, False, ft.TextAlign.RIGHT),
+                                cell("-", 52, TEXT_SECONDARY, False, ft.TextAlign.RIGHT),
                                 cell("0轮", 84, TEXT_SECONDARY, False, ft.TextAlign.CENTER),
                                 cell("0 元", 76, TEXT_SECONDARY, False, ft.TextAlign.RIGHT),
                                 cell("0 元", 76, TEXT_SECONDARY, False, ft.TextAlign.RIGHT),
@@ -3184,9 +3234,9 @@ class LottoQuantMobileApp:
                             ink=True,
                             on_click=lambda e, mk=m_data["month_key"]: drill_to_month(mk),
                             content=ft.Row(spacing=8, controls=[
-                                cell(f"{target_y}年{m_num:02d}月", 68, ACCENT_CYAN, True),
-                                cell(f"{m_data['pnl']:+,} 元", 86, m_col, True, ft.TextAlign.RIGHT),
-                                cell(f"{wr:.1f}%", 54, wr_col, True, ft.TextAlign.RIGHT),
+                                cell(f"{target_y}年{m_num:02d}月", 66, ACCENT_CYAN, True),
+                                cell(f"{m_data['pnl']:+,} 元", 84, m_col, True, ft.TextAlign.RIGHT),
+                                cell(f"{wr:.1f}%", 52, wr_col, True, ft.TextAlign.RIGHT),
                                 cell(f"{rounds}轮({m_data['win_rounds']}/{m_data['loss_rounds']})", 84, TEXT_PRIMARY, False, ft.TextAlign.CENTER),
                                 cell(f"{m_data['cost']:,}元", 76, TEXT_PRIMARY, False, ft.TextAlign.RIGHT),
                                 cell(f"{m_data['payout']:,}元", 76, TEXT_PRIMARY, False, ft.TextAlign.RIGHT),
@@ -3203,9 +3253,9 @@ class LottoQuantMobileApp:
                 border_radius=6,
                 padding=ft.padding.symmetric(horizontal=8, vertical=8),
                 content=ft.Row(spacing=8, controls=[
-                    cell("年度合计", 68, ACCENT_AMBER, True),
-                    cell(f"{tot_pnl:+,} 元", 86, pnl_c, True, ft.TextAlign.RIGHT),
-                    cell(f"{tot_wr:.1f}%", 54, ACCENT_GREEN if tot_wr >= 65 else ACCENT_AMBER, True, ft.TextAlign.RIGHT),
+                    cell("年度合计", 66, ACCENT_AMBER, True),
+                    cell(f"{tot_pnl:+,} 元", 84, pnl_c, True, ft.TextAlign.RIGHT),
+                    cell(f"{tot_wr:.1f}%", 52, ACCENT_GREEN if tot_wr >= 65 else ACCENT_AMBER, True, ft.TextAlign.RIGHT),
                     cell(f"{tot_r}轮({tot_w}/{tot_l})", 84, ACCENT_CYAN, True, ft.TextAlign.CENTER),
                     cell(f"{tot_c:,}元", 76, TEXT_PRIMARY, True, ft.TextAlign.RIGHT),
                     cell(f"{tot_p:,}元", 76, TEXT_PRIMARY, True, ft.TextAlign.RIGHT),
@@ -3260,9 +3310,9 @@ class LottoQuantMobileApp:
 
             sum_col = ACCENT_GREEN if pnl >= 0 else ACCENT_RED
             sum_lines = [
-                hscroll_text(f"● 模型: {default_name}", size=11, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN),
-                hscroll_text(f"● 近{span_limit}期 | 1:{cur_odds} | {tot_r}轮({win_r}胜/{loss_r}断) | 胜率{wr:.1f}% (平衡{be_3_pct:.1f}%)", size=11, weight=ft.FontWeight.BOLD, color=sum_col),
-                hscroll_text(f"● 流水{cost:,}元 | 净盈亏{pnl:+,}元 | 末轮({last_mult:.2f}x): {'/'.join(str(x) for x in bets)}元/码 ({'/'.join(str(x) for x in stakes)}元)", size=11, color=TEXT_PRIMARY),
+                ft.Text(f"● 模型: {default_name}", size=11, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN),
+                ft.Text(f"● 近{span_limit}期 | 赔率1:{cur_odds} | 轮次{tot_r}({win_r}胜/{loss_r}断) | 胜率{wr:.1f}% (平衡{be_3_pct:.1f}%)", size=11, weight=ft.FontWeight.BOLD, color=sum_col),
+                ft.Text(f"● 流水{cost:,}元 | 净盈亏{pnl:+,}元 | 末轮({last_mult:.2f}x): {'/'.join(str(x) for x in bets)}元/码 (注额{'/'.join(str(x) for x in stakes)}元)", size=11, color=TEXT_PRIMARY),
             ]
             if is_ai_smart:
                 real_d = [d for d in cur_enriched if not d.get("is_cooldown", False)]
@@ -3272,7 +3322,7 @@ class LottoQuantMobileApp:
                     dist_counts[an] = dist_counts.get(an, 0) + 1
                 if dist_counts:
                     dist_str = " | ".join(f"{k}({v}轮)" for k, v in sorted(dist_counts.items(), key=lambda kv: kv[1], reverse=True))
-                    sum_lines.append(hscroll_text(f"● 分布: {dist_str}", size=10, color=ACCENT_AMBER))
+                    sum_lines.append(ft.Text(f"● 模型分布: {dist_str}", size=10, color=ACCENT_AMBER))
             summary_col.controls = sum_lines
 
             years_set = set()
@@ -3318,7 +3368,7 @@ class LottoQuantMobileApp:
 
         recalculate()
 
-        dlg_w, dlg_h = self._dialog_dims(max_w=440, max_h=480, h_ratio=0.60)
+        dlg_w, dlg_h = self._dialog_dims(max_w=460, max_h=520, h_ratio=0.64)
         dlg_content = ft.Container(
             width=dlg_w,
             height=dlg_h,
@@ -3326,7 +3376,10 @@ class LottoQuantMobileApp:
                 spacing=6,
                 horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                 controls=[
-                    hscroll_row([seg_view, btn_toggle_params], spacing=6),
+                    ft.Row(spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                        ft.Container(content=seg_view, expand=True),
+                        btn_toggle_params,
+                    ]),
                     params_panel,
                     summary_box,
                     scroll_body,
@@ -3335,10 +3388,10 @@ class LottoQuantMobileApp:
         )
 
         title_prefix = "📊 AI智能推荐穿透" if is_ai_smart else "📊 算法回测穿透"
-        dlg = ft.AlertDialog(
-            title=hscroll_text(f"{title_prefix}: {algo_name}", size=14, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY),
-            content=dlg_content,
-            actions=[outline_btn("关闭", lambda e: self.close_dialog(dlg), height=36)],
+        dlg = self._make_dialog(
+            ft.Text(f"{title_prefix}: {algo_name}", size=14, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY),
+            dlg_content,
+            [outline_btn("关闭", lambda e: self.close_dialog(dlg), height=36)],
         )
         self.open_dialog(dlg)
 
@@ -3358,7 +3411,7 @@ class LottoQuantMobileApp:
         _, z_to_nums = ZodiacCalendarEngine.build_zodiac_mapping(head_z)
 
         live_rows = LottoDatabase.get_live_bets(src, only_active=True)
-        dlg_w, dlg_h = self._dialog_dims(max_w=420, max_h=440)
+        dlg_w, dlg_h = self._dialog_dims(max_w=440, max_h=480)
         items_col = ft.Column(spacing=8, scroll=ft.ScrollMode.AUTO, height=max(220, dlg_h - 40), horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
         copy_lines = [
             f"=== 📋【实战在投挂单跟投全量清单 ({self.dd_source.value})】===",
@@ -3407,13 +3460,13 @@ class LottoQuantMobileApp:
                         spacing=4,
                         horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                         controls=[
-                            hscroll_text(f"#{tid} {tname} · 第{cur_s}/{stages}期 (第{cur_target_p}期)", size=12, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER),
-                            hscroll_text(f"涵盖生肖: {z_str} (共{len(z_list)}肖)", size=11, color=ACCENT_PURPLE),
-                            hscroll_text(f"号码({len(codes)}码): {c_str}", size=11, color=TEXT_PRIMARY),
-                            hscroll_row([
-                                ft.Text(f"{c_bet}元/码 · 当期{cur_step_cost}元 | 净利{expected_net:+d}元", size=11, color=ACCENT_GREEN, max_lines=1),
+                            ft.Text(f"#{tid} {tname} · 第{cur_s}/{stages}期 (第{cur_target_p}期)", size=12, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER),
+                            ft.Text(f"涵盖生肖: {z_str} (共{len(z_list)}肖)", size=11, color=ACCENT_PURPLE),
+                            ft.Text(f"号码({len(codes)}码): {c_str}", size=11, color=TEXT_PRIMARY),
+                            ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
+                                ft.Container(content=ft.Text(f"{c_bet}元/码 · 当期{cur_step_cost}元 | 净利{expected_net:+d}元", size=11, color=ACCENT_GREEN), expand=True),
                                 outline_btn("📋 复制", lambda e, cs=c_str: self.copy_text(cs, "已复制挂单号码"), height=30, size=11),
-                            ], spacing=8),
+                            ]),
                         ],
                     ),
                 )
@@ -3422,10 +3475,10 @@ class LottoQuantMobileApp:
         if order_cnt == 0:
             items_col.controls.append(ft.Text("当前暂无进行中的在投挂单。", color=TEXT_SECONDARY))
 
-        dlg = ft.AlertDialog(
-            title=ft.Text("📋 正在跟投挂单全息明细", size=14),
-            content=ft.Container(width=dlg_w, content=items_col),
-            actions=[
+        dlg = self._make_dialog(
+            ft.Text("📋 正在跟投挂单全息明细", size=14, weight=ft.FontWeight.BOLD),
+            ft.Container(width=dlg_w, content=items_col),
+            [
                 outline_btn("📋 复制全部", lambda e: self.copy_text("\n".join(copy_lines), "已复制全部清单"), height=36),
                 outline_btn("关闭", lambda e: self.close_dialog(dlg), height=36),
             ],
@@ -3435,7 +3488,7 @@ class LottoQuantMobileApp:
     def open_live_archive_dialog(self):
         src = self.get_source_code()
         arch_rows = LottoDatabase.get_live_bets(src, only_active=False)
-        dlg_w, dlg_h = self._dialog_dims(max_w=420, max_h=440)
+        dlg_w, dlg_h = self._dialog_dims(max_w=440, max_h=480)
         arch_col = ft.Column(spacing=6, scroll=ft.ScrollMode.AUTO, height=max(220, dlg_h - 40), horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
         for r in arch_rows:
@@ -3451,11 +3504,11 @@ class LottoQuantMobileApp:
                         spacing=2,
                         horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                         controls=[
-                            hscroll_row([
-                                ft.Text(f"#{r['id']} · {r['task_name']}", size=12, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER, max_lines=1),
-                                ft.Text(f"{net:+d} 元", size=13, weight=ft.FontWeight.BOLD, color=col, max_lines=1),
-                            ], spacing=10),
-                            hscroll_text(f"{str(r['create_time'])[:16]}{hit_p} | 投入 {to_int(r['accum_cost'])}元 | {r['status']}", size=11, color=TEXT_SECONDARY),
+                            ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
+                                ft.Container(content=ft.Text(f"#{r['id']} · {r['task_name']}", size=12, weight=ft.FontWeight.BOLD, color=ACCENT_AMBER), expand=True),
+                                ft.Text(f"{net:+d} 元", size=13, weight=ft.FontWeight.BOLD, color=col),
+                            ]),
+                            ft.Text(f"{str(r['create_time'])[:16]}{hit_p} | 投入 {to_int(r['accum_cost'])}元 | {r['status']}", size=11, color=TEXT_SECONDARY),
                         ],
                     ),
                 )
@@ -3471,20 +3524,20 @@ class LottoQuantMobileApp:
                 self.trigger_background_analytics()
                 self.show_snack(f"已清空所有实盘历史档案共 {deleted} 条！", ACCENT_AMBER)
 
-            confirm_dlg = ft.AlertDialog(
-                title=ft.Text("二次危险确认", size=15),
-                content=ft.Text("确定要彻底清空该彩种所有的实盘历史档案及挂单数据吗？操作后不可恢复！", size=13),
-                actions=[
+            confirm_dlg = self._make_dialog(
+                ft.Text("二次危险确认", size=15),
+                ft.Text("确定要彻底清空该彩种所有的实盘历史档案及挂单数据吗？操作后不可恢复！", size=13),
+                [
                     outline_btn("取消", lambda ev: self.close_dialog(confirm_dlg), height=36),
                     action_btn("确认清空", do_clear, bgcolor="#DC2626", height=36),
                 ],
             )
             self.open_dialog(confirm_dlg)
 
-        dlg = ft.AlertDialog(
-            title=ft.Text("📜 实盘历史档案库", size=14),
-            content=ft.Container(width=dlg_w, content=arch_col),
-            actions=[
+        dlg = self._make_dialog(
+            ft.Text("📜 实盘历史档案库", size=14, weight=ft.FontWeight.BOLD),
+            ft.Container(width=dlg_w, content=arch_col),
+            [
                 outline_btn("🗑️ 清空档案", confirm_clear_all, color=ACCENT_RED, border_color="#7F1D1D", height=36),
                 outline_btn("关闭", lambda e: self.close_dialog(dlg), height=36),
             ],
@@ -3492,7 +3545,7 @@ class LottoQuantMobileApp:
         self.open_dialog(dlg)
 
     def open_raw_data_dialog(self):
-        dlg_w, dlg_h = self._dialog_dims(max_w=440, max_h=460)
+        dlg_w, dlg_h = self._dialog_dims(max_w=460, max_h=500)
         raw_col = ft.Column(spacing=6, scroll=ft.ScrollMode.AUTO, height=max(240, dlg_h - 40), horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
         if not self.raw_full_rows:
             raw_col.controls.append(ft.Text("暂无开奖数据", color=TEXT_SECONDARY))
@@ -3518,20 +3571,20 @@ class LottoQuantMobileApp:
                             spacing=4,
                             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                             controls=[
-                                hscroll_row([
-                                    ft.Text(f"{row.get('期数显示', '')}", size=13, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN, max_lines=1),
-                                    ft.Text(d_date, size=11, color=TEXT_SECONDARY, max_lines=1),
-                                ], spacing=12),
-                                hscroll_row(balls, spacing=4),
+                                ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
+                                    ft.Text(f"{row.get('期数显示', '')}", size=13, weight=ft.FontWeight.BOLD, color=ACCENT_CYAN),
+                                    ft.Text(d_date, size=11, color=TEXT_SECONDARY),
+                                ]),
+                                ft.Row(spacing=4, wrap=True, controls=balls),
                             ],
                         ),
                     )
                 )
 
-        dlg = ft.AlertDialog(
-            title=hscroll_text(f"📋 官网原始开奖数据池 (近{min(100, len(self.raw_full_rows))}/{len(self.raw_full_rows)}期)", size=14, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY),
-            content=ft.Container(width=dlg_w, content=raw_col),
-            actions=[outline_btn("关闭", lambda e: self.close_dialog(dlg), height=36)],
+        dlg = self._make_dialog(
+            ft.Text(f"📋 官网原始开奖数据池 (近{min(100, len(self.raw_full_rows))}/{len(self.raw_full_rows)}期)", size=14, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY),
+            ft.Container(width=dlg_w, content=raw_col),
+            [outline_btn("关闭", lambda e: self.close_dialog(dlg), height=36)],
         )
         self.open_dialog(dlg)
 
